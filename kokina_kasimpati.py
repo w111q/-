@@ -1,8 +1,8 @@
-"""Kokina ve kasımpatı buketini tek dosyalık bir web animasyonuna dönüştürür.
+"""Kokina ve kasımpatıdan oluşan ASCII animasyonunu üretir.
 
 Kullanım
-    python kokina_kasimpati.py
-    python kokina_kasimpati.py --output buket.html
+    python bir_buket_ascii.py
+    python bir_buket_ascii.py --output buket.html
 """
 
 import argparse
@@ -77,61 +77,53 @@ def bouquet():
     return dict(flowers=flowers, clusters=clusters, leaves=leaves)
 
 
-HTML = """<!doctype html>
+HTML = r"""<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f2ead8">
-<title>Bir Buket ♡</title>
+<meta name="theme-color" content="#000000">
+<title>♡</title>
 <style>
   * { box-sizing: border-box; }
+  html { color-scheme: dark; }
   body {
     margin: 0; min-height: 100svh; display: grid; place-items: center;
-    color: #302c22; background: #e8ddc9;
-    font-family: Georgia, "Times New Roman", serif;
+    background: #000; color: #e9dcd2; font: 13px Consolas, "Courier New", monospace;
   }
-  main { width: min(100%, 900px); padding: clamp(12px, 3vw, 28px); }
-  article {
-    overflow: hidden; border: 1px solid #79674850;
-    background: #f3ebd9; box-shadow: 0 16px 72px #563e251f;
-  }
-  header {
-    position: relative; z-index: 1; display: flex; align-items: baseline;
-    justify-content: space-between; flex-wrap: wrap; gap: 10px 24px;
-    padding: clamp(17px, 4vw, 32px) clamp(20px, 5vw, 44px) 5px;
-  }
-  h1 { font-size: clamp(25px, 5vw, 47px); font-weight: normal; margin: 0; }
+  main { width: min(100%, 940px); padding: 16px clamp(10px, 3.5vw, 32px); }
+  header { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+  .controls { display: flex; gap: 6px; }
   button {
-    border: 1px solid #76694d86; border-radius: 3px; background: #f8f1e2;
-    padding: 8px 12px; font: 13px system-ui, sans-serif; color: #302c22; cursor: pointer;
+    font: inherit; color: #d7c7be; background: #0d0809; padding: 6px 9px;
+    border: 1px solid #4d3035; border-radius: 3px; cursor: pointer;
   }
-  button:focus-visible { outline: 2px solid #9d342c; outline-offset: 3px; }
-  canvas {
-    display: block; width: 100%; height: auto;
-    max-height: min(75svh, 760px); object-fit: contain;
-  }
+  button:hover { color: #fff; border-color: #bd5e6a; }
+  button:focus-visible { outline: 2px solid #ff7582; outline-offset: 2px; }
+  canvas { display: block; width: 100%; aspect-ratio: 760 / 670; max-height: 84svh; }
 </style>
 </head>
 <body>
 <main>
-  <article>
-    <header>
-      <h1>Bir Buket ♡</h1>
+  <header>
+    <div class="controls">
+      <button id="restart" type="button">Baştan</button>
       <button id="play" type="button">Duraklat</button>
-    </header>
-    <canvas id="art" width="760" height="716" role="img"
-      aria-label="Kırmızı kokina meyveleri, koyu yeşil yapraklar ve yavaşça açılan krem rengi kasımpatılardan bir buket."></canvas>
-  </article>
+    </div>
+  </header>
+  <canvas id="art" role="img" aria-label="Siyah zeminde renkli kod karakterlerinden oluşan kokina ve kasımpatı animasyonu."></canvas>
 </main>
 <script id="bouquet" type="application/json">__BOUQUET__</script>
 <script>
 "use strict";
 const { flowers, clusters, leaves } = JSON.parse(document.getElementById("bouquet").textContent);
-const canvas = document.getElementById("art");
-const paint = canvas.getContext("2d");
-const button = document.getElementById("play");
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const art = document.getElementById("art");
+const play = document.getElementById("play");
+const restart = document.getElementById("restart");
+const screen = art.getContext("2d", { alpha: false });
+const stencil = document.createElement("canvas");
+const paint = stencil.getContext("2d", { willReadFrequently: true });
+const preference = matchMedia("(prefers-reduced-motion: reduce)");
 const width = 760;
 const height = 716;
 const bottom = 682;
@@ -158,32 +150,6 @@ const reds = [
   ["#ffac87", "#af302b", "#581c24"],
   ["#ed826b", "#a72b31", "#591a29"],
 ];
-const scale = Math.min(2, window.devicePixelRatio || 1);
-canvas.width = Math.round(width * scale);
-canvas.height = Math.round(height * scale);
-paint.setTransform(scale, 0, 0, scale, 0, 0);
-
-const paper = document.createElement("canvas");
-paper.width = width;
-paper.height = height;
-const paperInk = paper.getContext("2d");
-const light = paperInk.createRadialGradient(352, 288, 60, 375, 340, 510);
-light.addColorStop(0, "#fff9eb");
-light.addColorStop(.66, "#f3ebd9");
-light.addColorStop(1, "#e5d6be");
-paperInk.fillStyle = light;
-paperInk.fillRect(0, 0, width, height);
-let seed = 1849;
-function random() {
-  seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-  return seed / 4294967296;
-}
-for (let index = 0; index < 19000; index++) {
-  paperInk.fillStyle = index % 3 ? "#7053310c" : "#fffdf142";
-  paperInk.fillRect(random() * width, random() * height, .4 + random() * 1.25, .4 + random() * .8);
-}
-const specks = Array.from({ length: 36 }, () => [random() * width, random() * height, 1 + random() * 2, random() * tau]);
-
 function line(ink, thickness) {
   paint.strokeStyle = ink;
   paint.lineWidth = thickness;
@@ -192,7 +158,8 @@ function line(ink, thickness) {
 }
 
 function wind(y, phase) {
-  return ((bottom - y) / 47) * Math.sin(phase + y * .008);
+  const heightRatio = (bottom - y) / 560;
+  return heightRatio * (35 * Math.sin(phase + y * .004) + 9 * Math.sin(phase * 2.2));
 }
 
 function stem(item, time) {
@@ -205,11 +172,12 @@ function stem(item, time) {
   line("#768060", 1.35);
 }
 
-function foliage(data, phase) {
+function foliage(data, phase, growth) {
   const [x, y, angle, length, width, broad, tint] = data;
   paint.save();
   paint.translate(x + wind(y, phase), y);
-  paint.rotate(angle + .04 * Math.sin(phase + x * .04));
+  paint.rotate(angle + (1 - growth) * .7 + .16 * Math.sin(phase + x * .02));
+  paint.scale(growth, growth);
   const [dark, middle, highlight] = greens[tint];
   const fill = paint.createLinearGradient(-width, -length * .5, width, -length * .45);
   fill.addColorStop(0, dark);
@@ -248,10 +216,12 @@ function foliage(data, phase) {
   paint.restore();
 }
 
-function fruit(cluster, phase) {
+function fruit(cluster, phase, growth) {
   const x = cluster.x + wind(cluster.y, phase);
   paint.save();
   paint.translate(x, cluster.y);
+  paint.scale(growth, growth);
+  paint.rotate(.12 * Math.sin(phase + cluster.x * .014));
   for (const [dx, dy] of cluster.berries) {
     paint.beginPath();
     paint.moveTo(4, 30);
@@ -284,8 +254,8 @@ function fruit(cluster, phase) {
 
 function petal(data, outer, opening, palette, shift) {
   const [angle, length, width, curl, variant] = data;
-  const reach = length * (.32 + .68 * opening);
-  const span = width * (.67 + .33 * opening);
+  const reach = length * (.12 + .88 * opening);
+  const span = width * (.30 + .70 * opening);
   const tip = curl * span + shift * reach;
   const [shade, middle, bright, edge] = palette[variant];
   paint.save();
@@ -311,32 +281,37 @@ function petal(data, outer, opening, palette, shift) {
 }
 
 function blossom(flower, phase, seconds) {
-  const time = Math.max(0, Math.min(1, (seconds - flower.delay) / 4.1));
-  const open = .20 + .80 * time * time * (3 - 2 * time);
-  const breath = Math.sin(phase + flower.x * .015);
+  const time = seconds - 2.0 - flower.delay;
+  if (time < 0) return;
+  const open = ease(0, 3.7, time);
+  const breath = Math.sin(phase * 1.16 + flower.x * .015);
   const { x, y, radius, palette, rings } = flower;
   paint.save();
   paint.translate(x + wind(y, phase), y);
-  paint.rotate(.05 * breath + (x - 380) / 870);
-  paint.scale(1, .87 + .035 * breath);
+  paint.rotate(.17 * breath + (x - 380) / 870);
+  paint.scale(1, .85 + .11 * breath);
   const core = paint.createRadialGradient(-radius * .023, -radius * .025, 0, 0, 0, radius * .25);
   core.addColorStop(0, "#ecc17a");
   core.addColorStop(.63, "#a66d2e");
   core.addColorStop(1, "#886334");
   paint.fillStyle = core;
   paint.beginPath();
-  paint.arc(0, 0, radius * .23 * (.64 + .36 * open), 0, tau);
+  paint.arc(0, 0, radius * (.045 + .12 * open), 0, tau);
   paint.fill();
   for (let layer = 0; layer < rings.length; layer++) {
-    const unfolded = Math.min(1, open + layer * .038);
+    const ringDelay = .24 * (rings.length - 1 - layer);
+    const unfolding = ease(ringDelay, ringDelay + 2.22, time);
+    if (time < ringDelay) continue;
     for (const data of rings[layer]) {
-      petal(data, layer < 3, unfolded, palettes[palette], breath * .023 * (1 - layer / 8));
+      const ripple = Math.sin(data[0] * 3 + phase + layer * .48);
+      const opening = unfolding * (1 + .045 * ripple);
+      petal(data, layer < 3, opening, palettes[palette], breath * .067 * (1 - layer / 8));
     }
   }
   paint.fillStyle = "#e1ae61";
   for (let n = 0; n < 23; n++) {
     const angle = n * 2.399963;
-    const rr = (radius / 11) * Math.sqrt(n / 23);
+    const rr = (radius / 11) * (.22 + .78 * open) * Math.sqrt(n / 23);
     paint.beginPath();
     paint.ellipse(Math.sin(angle) * rr, Math.cos(angle) * rr, 1.18, .85, angle, 0, tau);
     paint.fill();
@@ -363,59 +338,193 @@ function ribbon() {
   paint.fill();
 }
 
-function render(seconds) {
-  const phase = seconds * .87;
-  paint.drawImage(paper, 0, 0);
-  paint.save();
-  paint.globalAlpha = .15;
-  for (const [x, y, size, offset] of specks) {
-    paint.fillStyle = "#b69554";
-    paint.beginPath();
-    paint.arc(x + 10 * Math.sin(phase + offset), y + 8 * Math.cos(phase + offset), size * .54, 0, tau);
-    paint.fill();
-  }
-  paint.restore();
-  paint.save();
-  paint.filter = "blur(19px)";
-  paint.fillStyle = "#4e432717";
-  paint.beginPath();
-  paint.ellipse(398, 491, 218, 110, -.54, 0, tau);
-  paint.fill();
-  paint.restore();
-  for (const item of [...clusters, ...flowers]) stem(item, phase);
-  for (const leaf of leaves) foliage(leaf, phase);
-  for (const cluster of clusters) fruit(cluster, phase);
-  for (const flower of flowers) blossom(flower, phase, seconds);
-  ribbon();
+
+
+const code = [
+  "from math import cos, sin, tau",
+  "from dataclasses import dataclass",
+  "KOKINA = (255, 48, 74)",
+  "KASIMPATI = (255, 224, 161)",
+  "class Buket:",
+  "    def __init__(self, flowers, branches):",
+  "        self.flowers = flowers",
+  "        self.branches = branches",
+  "def sway(y, phase):",
+  "    return sin(phase + y * 0.008)",
+  "def petal(angle, radius, time):",
+  "    bloom = min(1.0, time / 4.1)",
+  "    return cos(angle) * radius * bloom",
+  "def draw_bouquet(stems, petals, berries):",
+  "    for stem in stems:",
+  "        draw(stem, color='green')",
+  "    for blossom in petals:",
+  "        blossom.open()",
+  "    for berry in berries:",
+  "        berry.glow = 0.8",
+  "    return stems + petals + berries",
+  "while time < duration:",
+  "    phase = time * tau / period",
+  "    frame = draw_bouquet(stems, petals, berries)",
+  "    canvas.render(frame)",
+  "    time += dt",
+];
+const dust = ".:+*";
+const lines = code.map((line, i) => {
+  const next = code[(i + 7) % code.length].trimStart();
+  return (line + "  " + next + "  ").repeat(4);
+});
+let cols, rows, pixelWidth, pixelHeight, cellWidth, cellHeight;
+let playing = true;
+let elapsed = 0;
+const duration = 14;
+let previous = 0;
+let clockStart = null;
+let job = 0;
+
+function hash(x, y) {
+  let z = Math.imul(x + 13, 1597334677) ^ Math.imul(y + 19, 3812015801);
+  z ^= z >>> 15;
+  return (z >>> 0) / 4294967296;
 }
 
-let playing = !reducedMotion.matches;
-let elapsed = playing ? 0 : 5.6;
-let previous = 0;
-let frame = 0;
+function setup() {
+  const bounds = art.getBoundingClientRect();
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  pixelWidth = Math.round(bounds.width * dpr);
+  pixelHeight = Math.round(bounds.height * dpr);
+  if (!pixelWidth || !pixelHeight) return;
+  cols = Math.min(150, Math.max(76, Math.round(bounds.width / 6)));
+  rows = Math.min(86, Math.max(58, Math.round(cols * bounds.height / bounds.width * .64)));
+  cellWidth = pixelWidth / cols;
+  cellHeight = pixelHeight / rows;
+  art.width = pixelWidth;
+  art.height = pixelHeight;
+  stencil.width = cols;
+  stencil.height = rows;
+  screen.font = "600 " + Math.floor(Math.min(cellWidth * 1.73, cellHeight * 1.15)) + "px Consolas, monospace";
+  screen.textAlign = "center";
+  screen.textBaseline = "middle";
+  frame(elapsed);
+}
+
+function ease(start, end, time) {
+  const t = Math.max(0, Math.min(1, (time - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
+
+function makeStencil(seconds, time) {
+  paint.setTransform(1, 0, 0, 1, 0, 0);
+  paint.clearRect(0, 0, cols, rows);
+  paint.setTransform(cols / 760, 0, 0, rows / 670, 0, -rows * .036);
+  const phase = seconds * (preference.matches ? .81 : 1.52);
+  const stemTip = 689 - 580 * ease(0, 2.6, time);
+  paint.save();
+  paint.beginPath();
+  paint.rect(0, stemTip, width, 700 - stemTip);
+  paint.clip();
+  for (const item of [...clusters, ...flowers]) stem(item, phase);
+  paint.restore();
+  for (const leaf of leaves) {
+    const delay = .75 + (bottom - leaf[1]) / 275;
+    if (time > delay) foliage(leaf, phase, ease(delay, delay + .95, time));
+  }
+  for (const cluster of clusters) {
+    const delay = 1.3 + (bottom - cluster.y) / 320;
+    if (time > delay) fruit(cluster, phase, ease(delay, delay + 1.26, time));
+  }
+  for (const flower of flowers) blossom(flower, phase, time);
+  if (time > 1.15) ribbon();
+  return paint.getImageData(0, 0, cols, rows).data;
+}
+
+function frame(seconds) {
+  if (!cols || !rows) return;
+  const time = seconds % duration;
+  const ink = makeStencil(seconds, time);
+  const dissolve = ease(11.1, 13.92, time);
+  const growY = (689 - 580 * ease(0, 2.6, time) - 670 * .036) * pixelHeight / 670;
+  screen.fillStyle = "#000";
+  screen.fillRect(0, 0, pixelWidth, pixelHeight);
+  const advance = Math.floor(seconds * 13);
+  for (let row = 0; row < rows; row++) {
+    const line = lines[row % lines.length];
+    const offset = (Math.floor(seconds * (row % 3 + 2)) + 11 * row) % line.length;
+    const y = (row + .54) * cellHeight;
+    for (let col = 0; col < cols; col++) {
+      const i = (row * cols + col) * 4;
+      const opacity = ink[i + 3] / 255;
+      const t = hash(col, row);
+      const x = (col + .5) * cellWidth;
+      const letter = line[(col + offset) % line.length];
+      const scan = ((col * .47 + row + advance * .67) % 71) / 71;
+
+      if (opacity < .09) {
+        // İnce arka plan satırları, buket dışında kalan alanı siyah bırakır.
+        const lineStart = Math.floor(hash(4, row) * (cols - 24));
+        if (row % 6 === 2 && col >= lineStart && col < lineStart + 27 && letter !== " ") {
+          screen.fillStyle = scan < .12 ? "#3b2329" : "#23151a";
+          screen.fillText(letter, x, y);
+        }
+        continue;
+      }
+
+      const threshold = t * .74 + (1 - row / rows) * .26;
+      if (dissolve > threshold) continue;
+      const r = ink[i], g = ink[i + 1], b = ink[i + 2];
+      const flare = .83 + .22 * t + (scan < .10 ? .32 : 0);
+      const edgeGlow = time < 2.65 && Math.abs(y - growY) < cellHeight * 2 ? 1.45 : 1;
+      const fade = 1 - ease(threshold - .20, threshold + .02, dissolve);
+      const alpha = Math.min(1, (.44 + Math.sqrt(opacity) * .56) * flare * edgeGlow) * fade;
+      const isBerry = r > g * 1.48 && r > b * 1.26 && r > 72;
+      const isGreen = g > r * 1.04 && g > b;
+      let rgb;
+      if (isBerry) {
+        rgb = [Math.min(255, r * 1.20 + 65), g * .90 + 24, b * 1.15 + 32];
+      } else if (isGreen) {
+        rgb = [r * .84 + 38, Math.min(226, g * 1.55 + 61), b * 1.09 + 44];
+      } else {
+        rgb = [Math.min(255, r * 1.10 + 27), Math.min(248, g + 30), Math.min(226, b + 24)];
+      }
+      screen.fillStyle = "rgba(" + rgb.map(Math.round).join(",") + "," + alpha.toFixed(2) + ")";
+      const fallback = dust[Math.min(3, Math.floor(t * 4))];
+      const char = (letter === " " || opacity < .28) ? fallback : letter;
+      const drift = Math.sin(t * tau + time * 1.2) * dissolve * cellWidth * 3.5;
+      screen.fillText(char, x + drift, y + dissolve * (1 + 8 * t) * cellHeight);
+    }
+  }
+}
 
 function tick(now) {
-  if (previous) elapsed += Math.min((now - previous) / 1000, .08);
-  previous = now;
-  render(elapsed);
-  frame = requestAnimationFrame(tick);
+  if (clockStart === null) clockStart = now;
+  if (!previous || now - previous >= 32) {
+    frame(elapsed + Math.min((now - clockStart) / 1000, 3600));
+    previous = now;
+  }
+  job = requestAnimationFrame(tick);
 }
 
 function setPlaying(active) {
-  playing = active;
-  cancelAnimationFrame(frame);
+  if (clockStart !== null) elapsed += Math.min((performance.now() - clockStart) / 1000, 3600);
+  clockStart = null;
   previous = 0;
-  button.textContent = active ? "Duraklat" : "Oynat";
-  if (active) frame = requestAnimationFrame(tick);
-  else render(elapsed);
+  playing = active;
+  cancelAnimationFrame(job);
+  play.textContent = active ? "Duraklat" : "Oynat";
+  if (active) job = requestAnimationFrame(tick);
+  else frame(elapsed);
 }
-button.addEventListener("click", () => setPlaying(!playing));
-reducedMotion.addEventListener("change", ({ matches }) => {
-  if (matches) elapsed = Math.max(elapsed, 5.6);
-  setPlaying(!matches);
+play.addEventListener("click", () => setPlaying(!playing));
+restart.addEventListener("click", () => {
+  clockStart = null;
+  elapsed = 0;
+  setPlaying(true);
+  frame(elapsed);
 });
-document.addEventListener("visibilitychange", () => { previous = 0; });
-render(elapsed);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && playing) setPlaying(true);
+});
+new ResizeObserver(setup).observe(art);
+setup();
 setPlaying(playing);
 </script>
 </body>
