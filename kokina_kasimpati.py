@@ -92,25 +92,15 @@ HTML = r"""<!doctype html>
     background: #000; color: #e9dcd2; font: 13px Consolas, "Courier New", monospace;
   }
   main { width: min(100%, 940px); padding: 16px clamp(10px, 3.5vw, 32px); }
-  header { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
-  .controls { display: flex; gap: 6px; }
   button {
     font: inherit; color: #d7c7be; background: #0d0809; padding: 6px 9px;
     border: 1px solid #4d3035; border-radius: 3px; cursor: pointer;
   }
-  button:hover { color: #fff; border-color: #bd5e6a; }
-  button:focus-visible { outline: 2px solid #ff7582; outline-offset: 2px; }
   canvas { display: block; width: 100%; aspect-ratio: 760 / 670; max-height: 84svh; }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <div class="controls">
-      <button id="restart" type="button">Baştan</button>
-      <button id="play" type="button">Duraklat</button>
-    </div>
-  </header>
   <canvas id="art" role="img" aria-label="Siyah zeminde renkli kod karakterlerinden oluşan kokina ve kasımpatı animasyonu."></canvas>
 </main>
 <script id="bouquet" type="application/json">__BOUQUET__</script>
@@ -118,8 +108,6 @@ HTML = r"""<!doctype html>
 "use strict";
 const { flowers, clusters, leaves } = JSON.parse(document.getElementById("bouquet").textContent);
 const art = document.getElementById("art");
-const play = document.getElementById("play");
-const restart = document.getElementById("restart");
 const screen = art.getContext("2d", { alpha: false });
 const stencil = document.createElement("canvas");
 const paint = stencil.getContext("2d", { willReadFrequently: true });
@@ -374,12 +362,9 @@ const lines = code.map((line, i) => {
   return (line + "  " + next + "  ").repeat(4);
 });
 let cols, rows, pixelWidth, pixelHeight, cellWidth, cellHeight;
-let playing = true;
-let elapsed = 0;
 const duration = 14;
-let previous = 0;
-let clockStart = null;
-let job = 0;
+const startedAt = performance.now();
+let previous = -Infinity;
 
 function hash(x, y) {
   let z = Math.imul(x + 13, 1597334677) ^ Math.imul(y + 19, 3812015801);
@@ -404,7 +389,7 @@ function setup() {
   screen.font = "600 " + Math.floor(Math.min(cellWidth * 1.73, cellHeight * 1.15)) + "px Consolas, monospace";
   screen.textAlign = "center";
   screen.textBaseline = "middle";
-  frame(elapsed);
+  frame((performance.now() - startedAt) / 1000);
 }
 
 function ease(start, end, time) {
@@ -495,37 +480,16 @@ function frame(seconds) {
 }
 
 function tick(now) {
-  if (clockStart === null) clockStart = now;
-  if (!previous || now - previous >= 32) {
-    frame(elapsed + Math.min((now - clockStart) / 1000, 3600));
+  if (now - previous >= 32) {
+    frame((now - startedAt) / 1000);
     previous = now;
   }
-  job = requestAnimationFrame(tick);
+  requestAnimationFrame(tick);
 }
 
-function setPlaying(active) {
-  if (clockStart !== null) elapsed += Math.min((performance.now() - clockStart) / 1000, 3600);
-  clockStart = null;
-  previous = 0;
-  playing = active;
-  cancelAnimationFrame(job);
-  play.textContent = active ? "Duraklat" : "Oynat";
-  if (active) job = requestAnimationFrame(tick);
-  else frame(elapsed);
-}
-play.addEventListener("click", () => setPlaying(!playing));
-restart.addEventListener("click", () => {
-  clockStart = null;
-  elapsed = 0;
-  setPlaying(true);
-  frame(elapsed);
-});
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && playing) setPlaying(true);
-});
 new ResizeObserver(setup).observe(art);
 setup();
-setPlaying(playing);
+requestAnimationFrame(tick);
 </script>
 </body>
 </html>
